@@ -1,0 +1,378 @@
+# QuantHub 企业级量化交易平台配置文件
+
+# 系统配置
+system:
+  name: "QuantHub"
+  version: "1.0.0"
+  environment: "production"  # development, staging, production
+  debug: false
+  log_level: "INFO"
+  max_workers: 8
+  timezone: "Asia/Shanghai"
+
+# 数据库配置
+database:
+  primary:
+    host: "localhost"
+    port: 5432
+    name: "quanthub_crypto"
+    user: "quanthub_user"
+    password: "${DB_PASSWORD}"
+    pool_size: 20
+    max_overflow: 30
+    pool_timeout: 30
+    pool_recycle: 3600
+
+  redis:
+    host: "localhost"
+    port: 6379
+    db: 0
+    password: "${REDIS_PASSWORD}"
+    max_connections: 100
+
+# 消息队列配置
+message_queue:
+  rabbitmq:
+    host: "localhost"
+    port: 5672
+    user: "quant_user"
+    password: "${RABBITMQ_PASSWORD}"
+    virtual_host: "quanthub"
+
+  kafka:
+    bootstrap_servers: ["localhost:9092"]
+    topics:
+      market_data: "market-data"
+      orders: "orders"
+      executions: "executions"
+      risk_alerts: "risk-alerts"
+
+# AI预测配置
+ai_prediction:
+  kronos:
+    model_path: "NeoQuasar/Kronos-small"
+    tokenizer_path: "NeoQuasar/Kronos-Tokenizer-base"
+    device: "cpu"  # 使用CPU模式确保稳定运行
+    max_context: 512
+    confidence_threshold: 0.7
+
+  prediction_engine:
+    prediction_interval: 300  # seconds (5分钟，适合5m数据)
+    batch_size: 50
+    max_prediction_age: 1800  # seconds (30分钟)
+    model_cache_ttl: 3600  # seconds
+    primary_timeframe: "5m"  # 主要使用5m时间框架
+    prediction_length: 120  # 预测120个5m周期 = 10小时
+
+  model_management:
+    auto_update: true
+    update_check_interval: 86400  # seconds
+    backup_models: true
+    max_backup_count: 5
+
+# 风险管理配置
+risk_management:
+  # 风险限制
+  risk_limits:
+    max_drawdown: 0.20  # 20%
+    max_single_position: 0.20  # 20%
+    max_sector_exposure: 0.40  # 40%
+    leverage_limit: 2.0
+    max_correlation: 0.8
+    var_confidence: 0.95
+    max_volatility: 0.30
+    total_risk_budget: 0.15
+
+  # 预警阈值
+  alert_thresholds:
+    capital_warning: 0.10  # 10%
+    drawdown_warning: 0.14  # 14%
+    volatility_warning: 2.5  # 2.5倍
+    correlation_warning: 0.8
+    concentration_warning: 0.30
+
+  # 监控配置
+  monitoring:
+    levels: 4
+    level_1_interval: 5  # seconds
+    level_2_interval: 1  # second
+    level_3_interval: 0.1  # second
+    level_4_interval: 0.01  # second
+
+  # 风险预算配置
+  risk_budget:
+    total_risk_budget: 0.15
+    min_volatility: 0.05
+    correlation_threshold: 0.7
+    rebalance_threshold: 0.05
+    transaction_cost_rate: 0.001
+
+# 执行引擎配置
+execution:
+  # 订单配置
+  order:
+    max_concurrent_orders: 100
+    order_timeout: 30  # seconds
+    retry_attempts: 3
+    retry_delay: 1  # second
+
+  # 滑点控制
+  slippage:
+    base_slippage: 0.0001  # 1bp
+    max_slippage: 0.001  # 10bp
+    slippage_model: "linear"  # linear, exponential
+
+  # 佣金配置
+  commission:
+    commission_rate: 0.0003  # 3bp
+    min_commission: 5.0  # minimum fee
+
+  # 券商接口
+  brokers:
+    default_broker: "mock"
+    timeout: 10  # seconds
+    connection_pool_size: 10
+
+# 数字货币数据配置
+crypto_data:
+  # 交易对配置
+  symbols:
+    - "BTC/USDT"
+    - "ETH/USDT"
+    - "DOGE/USDT"
+    - "ADA/USDT"
+    - "SOL/USDT"
+
+  # 时间周期配置
+  timeframes:
+    - "1m"   # 1分钟
+    - "5m"   # 5分钟
+    - "15m"  # 15分钟
+    - "1h"   # 1小时
+    - "4h"   # 4小时
+    - "1d"   # 1天
+
+  # 交易所配置
+  exchanges:
+    binance:
+      enabled: true
+      testnet: true    # true=测试网, false=实盘
+      api_key: "${BINANCE_API_KEY}"
+      secret_key: "${BINANCE_SECRET_KEY}"
+      rate_limit: 1200  # 每分钟请求限制
+
+    # okx:
+    #   enabled: false
+    #   testnet: true
+    #   api_key: "${OKX_API_KEY}"
+    #   secret_key: "${OKX_SECRET_KEY}"
+    #   passphrase: "${OKX_PASSPHRASE}"
+    #   rate_limit: 600
+
+  # 数据收集配置
+  collection:
+    real_time_interval: 60      # 实时数据收集间隔(秒)
+    historical_days: 30         # 历史数据下载天数
+    batch_size: 100             # 批量处理大小
+    retry_attempts: 3           # 失败重试次数
+    enable_historical: true     # 是否启用历史数据收集
+
+  # 数据质量配置
+  quality:
+    enable_validation: true
+    outlier_detection: true
+    min_volume_threshold: 0.001
+    price_change_threshold: 0.5  # 50%
+
+# 数据管理配置
+data_management:
+  # 数据源配置
+  data_sources:
+    market_data:
+      provider: "yahoo_finance"  # yahoo_finance, wind, bloomberg, custom
+      update_interval: 1  # second
+      buffer_size: 10000
+
+    fundamental_data:
+      provider: "custom"
+      update_interval: 86400  # daily
+
+    news_data:
+      provider: "custom"
+      update_interval: 300  # 5 minutes
+
+  # 存储配置
+  storage:
+    raw_data_path: "/app/data/raw"
+    processed_data_path: "/app/data/processed"
+    model_path: "/app/data/models"
+    backup_path: "/app/data/backup"
+
+  # 数据质量
+  quality_control:
+    enable_validation: true
+    outlier_detection: true
+    missing_data_threshold: 0.05
+    data_retention_days: 365
+
+# Web界面配置
+web_ui:
+  frontend:
+    host: "0.0.0.0"
+    port: 3000
+    static_path: "/app/web-ui/frontend/dist"
+
+  backend:
+    host: "0.0.0.0"
+    port: 8000
+    workers: 4
+    cors_origins: ["http://localhost:3000"]
+
+  authentication:
+    enable_auth: true
+    session_timeout: 3600  # seconds
+    jwt_secret: "${JWT_SECRET}"
+
+  rate_limiting:
+    requests_per_minute: 100
+    burst_size: 20
+
+# API配置
+api:
+  gateway:
+    host: "0.0.0.0"
+    port: 8080
+    workers: 4
+
+  services:
+    prediction_service:
+      host: "localhost"
+      port: 8001
+      timeout: 30
+
+    risk_service:
+      host: "localhost"
+      port: 8002
+      timeout: 10
+
+    execution_service:
+      host: "localhost"
+      port: 8003
+      timeout: 5
+
+    data_service:
+      host: "localhost"
+      port: 8004
+      timeout: 60
+
+# 监控配置
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    metrics_path: "/metrics"
+
+  grafana:
+    enabled: true
+    port: 3001
+    admin_password: "${GRAFANA_PASSWORD}"
+
+  alerting:
+    enabled: true
+    smtp_server: "smtp.gmail.com"
+    smtp_port: 587
+    smtp_username: "${SMTP_USERNAME}"
+    smtp_password: "${SMTP_PASSWORD}"
+
+  health_check:
+    interval: 30  # seconds
+    timeout: 10  # seconds
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+  handlers:
+    console:
+      enabled: true
+      level: "INFO"
+
+    file:
+      enabled: true
+      level: "DEBUG"
+      path: "/app/logs/quanthub.log"
+      max_size: "100MB"
+      backup_count: 10
+
+    syslog:
+      enabled: false
+      host: "localhost"
+      port: 514
+
+  loggers:
+    root:
+      level: "INFO"
+
+    ai_prediction:
+      level: "DEBUG"
+
+    risk_management:
+      level: "INFO"
+
+    execution:
+      level: "WARNING"
+
+# 安全配置
+security:
+  encryption:
+    enabled: true
+    algorithm: "AES-256-GCM"
+    key_rotation_interval: 86400  # seconds
+
+  access_control:
+    enabled: true
+    rbac_enabled: true
+    session_timeout: 3600  # seconds
+
+  network:
+    allowed_ips: ["127.0.0.1", "10.0.0.0/8"]
+    rate_limiting: true
+
+  audit:
+    enabled: true
+    log_all_requests: true
+    log_all_trades: true
+
+# 备份配置
+backup:
+  enabled: true
+  schedule: "0 2 * * *"  # daily at 2 AM
+  retention_days: 30
+  compression: true
+  encryption: true
+
+  backup_targets:
+    - database
+    - configuration
+    - models
+    - logs
+
+# 开发环境配置
+development:
+  hot_reload: true
+  debug_mode: true
+  mock_data: true
+  simulate_trading: true
+
+# 生产环境配置
+production:
+  hot_reload: false
+  debug_mode: false
+  mock_data: false
+  simulate_trading: false
+
+  performance:
+    enable_profiling: false
+    memory_limit: "8GB"
+    cpu_limit: "4"
